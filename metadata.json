@@ -1,0 +1,6 @@
+{
+  "name": "Student Performance Analyzer",
+  "description": "All-India board performance tracker, mobile study focus camera, school exam predictor, and 5-tab UCI machine learning analyzer.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
