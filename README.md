@@ -7,14 +7,24 @@ Predicts students' final grades and flags those at risk of failing, using the UC
 
 ## Key results
 
-Measured on the real UCI `student-mat.csv` (395 students).
+Measured on the real UCI `student-mat.csv` (395 students; 316 train / 79 test, stratified 80/20 split).
 
-| Mode | MAE (grade points) | Baseline MAE | Accuracy (pass/fail) | Recall on failing students |
-| :--- | :--- | :--- | :--- | :--- |
-| Early warning (no G1/G2) | TBD | TBD | TBD | TBD |
-| With previous grades (G1, G2) | TBD | TBD | TBD | TBD |
+| Mode | MAE (grade points) | Baseline MAE | Accuracy (pass/fail) | Baseline accuracy | Recall on failing students |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Early warning (no G1/G2) | 2.91 | 3.36 | 69.6% | 67.1% | 23.1% |
+| With previous grades (G1, G2) | 1.02 | 1.08 | 93.7% | 92.4% | 88.5% |
 
 Baselines: predict the training mean grade (early mode); repeat the last period grade G2 (with-grades mode). A model only counts as useful if it beats its baseline.
+
+5-fold cross-validated MAE: 3.04 (early warning) and 1.01 (with previous grades). Test R²: 0.26 and 0.86.
+
+**Reading the results**
+
+- **Early warning** beats its baseline (MAE 2.91 vs 3.36) but catches only 23% of failing students. Habits and background alone are a weak signal.
+- **With previous grades** is only marginally better than simply repeating G2 (MAE 1.02 vs 1.08). With 79 test students this gap may be noise. G2 carries most of the signal (about 65% of feature importance). The model does catch 88.5% of failing students.
+- **Rule-based risk score**: 136 students were flagged High risk and 78.7% of them failed the final exam; among the 192 Low-risk students only 1.0% failed. The rules use G1/G2, so this is not an early-warning measure.
+
+To reproduce: upload `student-mat.csv` in the ML Analyzer, open the Grade Predictor tab and switch between the two modes.
 
 ## Features
 
@@ -77,9 +87,10 @@ The app also includes a synthetic demo dataset for trying it out. It is not real
 
 ## How the ML is evaluated
 
-- Stratified 80/20 train/test split (pass/fail ratio preserved in both parts)
-- Preprocessing (medians, modes) is fitted on training data only, to avoid data leakage
-- Cross-validation to estimate how well the model generalizes
+- Random Forest built from bootstrap-sampled decision trees, for both regression and classification
+- Stratified 80/20 train/test split (pass/fail ratio preserved in both parts), with fixed random seeds
+- Preprocessing (medians, modes) is fitted on training data only, to avoid data leakage; in cross-validation it is refitted on each fold's training part
+- 5-fold stratified cross-validation to estimate how well the model generalizes
 - Comparison against a simple baseline for MAE, RMSE, R² and accuracy
 - Recall on failing students is reported, because catching them is the goal
 
@@ -99,9 +110,11 @@ server.ts                 Express server, Gemini endpoints, parent sync
 ## Limitations
 
 1. **Small dataset**: 395 students from two schools in Portugal. Results may not transfer to other schools.
-2. **Correlation is not causation**: factors such as going out or alcohol use correlate with grades but do not prove a cause.
-3. **Zero grades**: a final grade (G3) of 0 is often a student who skipped the final exam, which pulls averages down.
-4. **Local storage**: student profiles are stored in the browser (localStorage), not on a server.
+2. **Small test set**: only 79 students are held out, so small differences between a model and its baseline can be noise.
+3. **Correlation is not causation**: factors such as going out or alcohol use correlate with grades but do not prove a cause.
+4. **Zero grades**: 38 of the 395 students have a final grade (G3) of 0, often a student who skipped the final exam, which pulls averages down.
+5. **Risk score uses period grades**: the rule-based score relies on G1/G2, so it flags students mid-term rather than early.
+6. **Local storage**: student profiles are stored in the browser (localStorage), not on a server.
 
 ## Security notes
 
